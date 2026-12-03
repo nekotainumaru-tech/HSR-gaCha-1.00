@@ -39,7 +39,7 @@ import java.util.UUID
 // ---------- データ ----------
 data class Led(val id: String, val d: String, val note: String, val j: Int, val p: Int, val s: Int)
 data class Pull(val id: String, val d: String, val b: String, val c: Int, val name: String, val pos: Int, val lost: Boolean, val imp: Boolean)
-data class Chr(val id: String, val name: String, val e: Int, val lc: Int)
+data class Chr(val id: String, val name: String, val e: Int, val lc: Int, val lcName: String = "")
 data class Pity(val n: Int = 0, val g: Boolean = false)
 
 val BANNERS = listOf("char" to "限定キャラ", "lc" to "限定光円錐", "std" to "通常")
@@ -71,7 +71,7 @@ class Store(private val sp: SharedPreferences, private val ctx: Context? = null)
             val o = JSONObject(t)
             o.optJSONArray("snaps")?.objs()?.forEach { ledger.add(Led(it.getString("id"), it.getString("d"), it.getString("note"), it.getInt("j"), it.getInt("p"), it.getInt("s"))) }
             o.optJSONArray("pulls")?.objs()?.forEach { pulls.add(Pull(it.getString("id"), it.getString("d"), it.getString("b"), it.getInt("c"), it.getString("name"), it.getInt("pos"), it.getBoolean("lost"), it.getBoolean("imp"))) }
-            o.optJSONArray("roster")?.objs()?.forEach { roster.add(Chr(it.getString("id"), it.getString("name"), it.getInt("e"), it.getInt("lc"))) }
+            o.optJSONArray("roster")?.objs()?.forEach { roster.add(Chr(it.getString("id"), it.getString("name"), it.getInt("e"), it.getInt("lc"), it.optString("lcn"))) }
             o.optJSONObject("raw")?.let { r -> r.keys().forEach { k -> raw[k] = r.getJSONObject(k) } }
             val pj = o.optJSONObject("pity")
             if (pj != null) {
@@ -85,11 +85,24 @@ class Store(private val sp: SharedPreferences, private val ctx: Context? = null)
         val o = JSONObject()
         o.put("snaps", JSONArray().apply { ledger.forEach { put(JSONObject().put("id", it.id).put("d", it.d).put("note", it.note).put("j", it.j).put("p", it.p).put("s", it.s)) } })
         o.put("pulls", JSONArray().apply { pulls.forEach { put(JSONObject().put("id", it.id).put("d", it.d).put("b", it.b).put("c", it.c).put("name", it.name).put("pos", it.pos).put("lost", it.lost).put("imp", it.imp)) } })
-        o.put("roster", JSONArray().apply { roster.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("e", it.e).put("lc", it.lc)) } })
+        o.put("roster", JSONArray().apply { roster.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("e", it.e).put("lc", it.lc).put("lcn", it.lcName)) } })
         o.put("raw", JSONObject().apply { raw.forEach { (k, v) -> put(k, v) } })
         o.put("pity", JSONObject().apply { pity.forEach { (k, v) -> put(k, JSONObject().put("n", v.n).put("g", v.g)) } })
         sp.edit().putString("data", o.toString()).apply()
         ctx?.let { HsrWidget.refresh(it) }
+    }
+
+    /** 履歴から★5光円錐の所持数(同名の枚数)を集計する */
+    fun lcCounts(): Map<String, Int> {
+        val m = mutableMapOf<String, Int>()
+        raw.values.forEach { v ->
+            if (v.optInt("k") == 5 && v.optString("i").length == 5) {
+                val n = v.optString("n").ifEmpty { "ID" + v.optString("i") }
+                m[n] = (m[n] ?: 0) + 1
+            }
+        }
+        pulls.forEach { l -> if (!l.imp && l.b == "lc" && l.name.isNotEmpty()) m[l.name] = (m[l.name] ?: 0) + 1 }
+        return m
     }
 
     fun rebuild() {
@@ -393,6 +406,12 @@ fun TrendChart(v: List<Int>, labels: List<String>) {
     }
 }
 
+fun lcLabel(n: Int): String = when (n) {
+    0 -> "餅なし"
+    1 -> "餅 無凸"
+    else -> "餅 ${n - 1}凸" + if (n == 5) "(完凸)" else ""
+}
+
 fun signed(v: Int) = if (v > 0) "+$v" else "$v"
 
 @Composable
@@ -506,6 +525,7 @@ fun RosterScreen(st: Store) {
     var name by remember { mutableStateOf("") }
     var e by remember { mutableStateOf("0") }
     var lc by remember { mutableStateOf("0") }
+    val lcs = st.lcCounts()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -513,7 +533,7 @@ fun RosterScreen(st: Store) {
                 OutlinedTextField(name, { name = it }, label = { Text("名前") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NumField("凸 (0-6)", e, Modifier.weight(1f)) { e = it }
-                    NumField("餅 重畳 (0-5)", lc, Modifier.weight(1f)) { lc = it }
+                    NumField("餅 (0なし 1無凸 5=4凸)", lc, Modifier.weight(1f)) { lc = it }
                 }
                 Button(modifier = Modifier.fillMaxWidth(), onClick = {
                     if (name.isNotBlank()) {
@@ -538,11 +558,30 @@ fun RosterScreen(st: Store) {
                         Spacer(Modifier.width(8.dp))
                         Button(onClick = { upd(r.copy(e = minOf(6, r.e + 1))) }) { Text("＋") }
                     }
+                    val eff = if (r.lcName.isNotEmpty()) minOf(5, lcs[r.lcName] ?: 0) else r.lc
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("餅 " + if (r.lc > 0) "重畳${r.lc}" else "なし", Modifier.weight(1f))
-                        OutlinedButton(onClick = { upd(r.copy(lc = maxOf(0, r.lc - 1))) }) { Text("−") }
-                        Spacer(Modifier.width(8.dp))
-                        Button(onClick = { upd(r.copy(lc = minOf(5, r.lc + 1))) }) { Text("＋") }
+                        Text(lcLabel(eff), Modifier.weight(1f))
+                        if (r.lcName.isEmpty()) {
+                            OutlinedButton(onClick = { upd(r.copy(lc = maxOf(0, r.lc - 1))) }) { Text("−") }
+                            Spacer(Modifier.width(8.dp))
+                            Button(onClick = { upd(r.copy(lc = minOf(5, r.lc + 1))) }) { Text("＋") }
+                        }
+                    }
+                    var open by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { open = true }) {
+                            Text(if (r.lcName.isEmpty()) "光円錐を履歴から割り当て" else "光円錐: ${r.lcName}")
+                        }
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            if (lcs.isEmpty()) DropdownMenuItem(text = { Text("履歴に★5光円錐がありません") }, onClick = { open = false })
+                            lcs.keys.sorted().forEach { n ->
+                                DropdownMenuItem(
+                                    text = { Text("$n (${lcLabel(minOf(5, lcs[n] ?: 0))})") },
+                                    onClick = { upd(r.copy(lcName = n)); open = false }
+                                )
+                            }
+                            if (r.lcName.isNotEmpty()) DropdownMenuItem(text = { Text("割り当てを解除") }, onClick = { upd(r.copy(lcName = "")); open = false })
+                        }
                     }
                 }
             }
