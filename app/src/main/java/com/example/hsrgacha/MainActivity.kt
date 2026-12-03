@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -20,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -27,8 +30,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -102,6 +107,17 @@ class Store(private val sp: SharedPreferences, private val ctx: Context? = null)
             }
         }
         pulls.forEach { l -> if (!l.imp && l.b == "lc" && l.name.isNotEmpty()) m[l.name] = (m[l.name] ?: 0) + 1 }
+        return m
+    }
+
+    /** 履歴にある名前から、アイテムID(キャラ4桁/光円錐5桁)を引く */
+    fun nameIds(): Map<String, String> {
+        val m = HashMap<String, String>()
+        raw.values.forEach { v ->
+            val n = v.optString("n")
+            val i = v.optString("i")
+            if (n.isNotEmpty() && i.isNotEmpty()) m[n] = i
+        }
         return m
     }
 
@@ -406,6 +422,23 @@ fun TrendChart(v: List<Int>, labels: List<String>) {
     }
 }
 
+/** キャラ(ID4桁)/光円錐(ID5桁)のアイコンをネットから表示。取得できなければ空の枠 */
+@Composable
+fun GameImg(id: String?, size: Dp) {
+    val shape = RoundedCornerShape(8.dp)
+    val base = Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
+    if (id.isNullOrEmpty()) {
+        Box(base)
+    } else {
+        val kind = if (id.length == 5) "light_cone" else "character"
+        AsyncImage(
+            model = "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/$kind/$id.png",
+            contentDescription = null,
+            modifier = base
+        )
+    }
+}
+
 fun lcLabel(n: Int): String = when (n) {
     0 -> "餅なし"
     1 -> "餅 無凸"
@@ -439,6 +472,7 @@ fun PullScreen(st: Store) {
     }
 
     val total = st.pulls.sumOf { it.c }
+    val ids = st.nameIds()
     val five = st.pulls.count { it.name.isNotEmpty() }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -507,6 +541,10 @@ fun PullScreen(st: Store) {
         items(st.pulls.reversed(), key = { it.id }) { l ->
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (l.name.isNotEmpty()) {
+                        GameImg(ids[l.name], 44.dp)
+                        Spacer(Modifier.width(10.dp))
+                    }
                     Column(Modifier.weight(1f)) {
                         Text(if (l.name.isNotEmpty()) "★5 ${l.name}" + if (l.lost) " (すり抜け)" else "" else "★5なし",
                             fontWeight = if (l.name.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
@@ -526,6 +564,7 @@ fun RosterScreen(st: Store) {
     var e by remember { mutableStateOf("0") }
     var lc by remember { mutableStateOf("0") }
     val lcs = st.lcCounts()
+    val ids = st.nameIds()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -549,6 +588,8 @@ fun RosterScreen(st: Store) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        GameImg(ids[r.name], 52.dp)
+                        Spacer(Modifier.width(10.dp))
                         Text(r.name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
                         TextButton(onClick = { st.roster.removeAll { it.id == r.id }; st.save() }) { Text("削除") }
                     }
@@ -560,6 +601,10 @@ fun RosterScreen(st: Store) {
                     }
                     val eff = if (r.lcName.isNotEmpty()) minOf(5, lcs[r.lcName] ?: 0) else r.lc
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (r.lcName.isNotEmpty()) {
+                            GameImg(ids[r.lcName], 44.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
                         Text(lcLabel(eff), Modifier.weight(1f))
                         if (r.lcName.isEmpty()) {
                             OutlinedButton(onClick = { upd(r.copy(lc = maxOf(0, r.lc - 1))) }) { Text("−") }
