@@ -5,14 +5,10 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg">
     <ImageView
-        android:layout_width="150dp"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="6dp"
-        android:adjustViewBounds="true"
-        android:alpha="0.55"
-        android:scaleType="fitEnd"
-        android:src="@drawable/widget_ticket" />
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_bg_ticket" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -23,6 +19,9 @@
             android:layout_height="wrap_content"
             android:text="限定ガチャを回せる回数"
             android:textColor="#C9C2F0"
+            android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:textSize="11sp" />
         <TextView
             android:id="@+id/w_lim"
@@ -30,6 +29,9 @@
             android:layout_height="wrap_content"
             android:text="0回"
             android:textColor="#FFFFFF"
+            android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:textSize="30sp"
             android:textStyle="bold" />
         <TextView
@@ -38,6 +40,9 @@
             android:layout_height="wrap_content"
             android:text="恒常 0回"
             android:textColor="#C9C2F0"
+            android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:textSize="12sp" />
         <LinearLayout
             android:layout_width="match_parent"
@@ -45,11 +50,12 @@
             android:layout_marginTop="8dp"
             android:orientation="horizontal">
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:padding="3dp">
                 <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
@@ -61,33 +67,18 @@
                     android:layout_marginStart="4dp"
                     android:text="0"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:textSize="13sp" />
             </LinearLayout>
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_pass" />
-                <TextView
-                    android:id="@+id/w_p"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="0"
-                    android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:padding="3dp">
                 <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
@@ -99,7 +90,10 @@
                     android:layout_marginStart="4dp"
                     android:text="0"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
         <TextView
@@ -109,6 +103,9 @@
             android:layout_marginTop="6dp"
             android:text=""
             android:textColor="#9C95C8"
+            android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:textSize="10sp" />
     </LinearLayout>
 </FrameLayout>
