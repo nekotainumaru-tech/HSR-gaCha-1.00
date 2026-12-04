@@ -47,7 +47,6 @@ class HsrWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_lim, "${base + s}回")
             v.setTextViewText(R.id.w_std, "恒常 ${base + p}回")
             v.setTextViewText(R.id.w_j, "$j")
-            v.setTextViewText(R.id.w_p, "$p")
             v.setTextViewText(R.id.w_s, "$s")
             v.setTextViewText(R.id.w_date, if (date.isEmpty()) "記録なし" else "最終記録 $date")
             val pi = PendingIntent.getActivity(

@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="16dp">
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -22,7 +22,7 @@
             android:shadowColor="#B3000000"
             android:shadowDy="1"
             android:shadowRadius="4"
-            android:textSize="11sp" />
+            android:textSize="15sp" />
         <TextView
             android:id="@+id/w_lim"
             android:layout_width="wrap_content"
@@ -32,7 +32,7 @@
             android:shadowColor="#B3000000"
             android:shadowDy="1"
             android:shadowRadius="4"
-            android:textSize="30sp"
+            android:textSize="44sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/w_std"
@@ -43,22 +43,22 @@
             android:shadowColor="#B3000000"
             android:shadowDy="1"
             android:shadowRadius="4"
-            android:textSize="12sp" />
+            android:textSize="16sp" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="12dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="3dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/ic_jade" />
                 <TextView
                     android:id="@+id/w_j"
@@ -68,20 +68,44 @@
                     android:text="0"
                     android:textColor="#FFFFFF"
                     android:shadowColor="#B3000000"
-            android:shadowDy="1"
-            android:shadowRadius="4"
-            android:textSize="13sp" />
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textSize="16sp" />
             </LinearLayout>
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="3dp"
+                android:visibility="gone">
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_pass" />
+                <TextView
+                    android:id="@+id/w_p"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="0"
+                    android:textColor="#FFFFFF"
+                    android:shadowColor="#B3000000"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textSize="16sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="3dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/ic_special" />
                 <TextView
                     android:id="@+id/w_s"
@@ -91,21 +115,21 @@
                     android:text="0"
                     android:textColor="#FFFFFF"
                     android:shadowColor="#B3000000"
-            android:shadowDy="1"
-            android:shadowRadius="4"
-            android:textSize="13sp" />
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textSize="16sp" />
             </LinearLayout>
         </LinearLayout>
         <TextView
             android:id="@+id/w_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:text=""
-            android:textColor="#9C95C8"
+            android:textColor="#B5AEE0"
             android:shadowColor="#B3000000"
             android:shadowDy="1"
             android:shadowRadius="4"
-            android:textSize="10sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>
