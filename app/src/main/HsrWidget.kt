@@ -49,6 +49,7 @@ class HsrWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_j, "$j")
             v.setTextViewText(R.id.w_s, "$s")
             v.setTextViewText(R.id.w_date, if (date.isEmpty()) "記録なし" else "最終記録 $date")
+            WidgetBg.render(context)?.let { v.setImageViewBitmap(R.id.w_bg, it) }
             val pi = PendingIntent.getActivity(
                 context, 0, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

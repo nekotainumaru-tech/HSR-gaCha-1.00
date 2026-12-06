@@ -3,6 +3,21 @@
 package com.example.hsrgacha
 
 import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlin.math.roundToInt
 import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -271,8 +286,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(st: Store) {
     var tab by remember { mutableIntStateOf(0) }
-    val names = listOf("収支", "ガチャ", "凸・餅")
-    val marks = listOf("✦", "★", "凸")
+    val names = listOf("収支", "ガチャ", "凸・餅", "設定")
+    val marks = listOf("✦", "★", "凸", "◇")
     Scaffold(bottomBar = {
         NavigationBar {
             names.forEachIndexed { i, n ->
@@ -284,7 +299,8 @@ fun App(st: Store) {
             when (tab) {
                 0 -> LedgerScreen(st)
                 1 -> PullScreen(st)
-                else -> RosterScreen(st)
+                2 -> RosterScreen(st)
+                else -> SettingsScreen()
             }
         }
     }
@@ -629,6 +645,111 @@ fun RosterScreen(st: Store) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsScreen() {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    var picked by remember { mutableStateOf<Bitmap?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var scrim by remember { mutableFloatStateOf(WidgetBg.scrim(ctx).toFloat()) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            picked = WidgetBg.decode(ctx, uri)
+            failed = picked == null
+        }
+    }
+    val preview = remember(tick) { WidgetBg.render(ctx) }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Sec("ウィジェットの背景") {
+                if (preview != null) {
+                    Image(preview.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text("いまは標準の背景(チケット)です。", fontSize = 13.sp)
+                }
+                Button(modifier = Modifier.fillMaxWidth(), onClick = { pick.launch(arrayOf("image/*")) }) { Text("画像を選んで切り抜く") }
+                if (failed) Text("画像を読み込めませんでした", color = MaterialTheme.colorScheme.error)
+                if (preview != null) {
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                        WidgetBg.reset(ctx); tick++; HsrWidget.refresh(ctx)
+                    }) { Text("標準の背景に戻す") }
+                }
+                Text("文字の読みやすさ(左側のグラデーション) ${scrim.toInt()}%", fontSize = 12.sp)
+                Slider(
+                    value = scrim, onValueChange = { scrim = it }, valueRange = 0f..100f,
+                    onValueChangeFinished = { WidgetBg.setScrim(ctx, scrim.toInt()); tick++; HsrWidget.refresh(ctx) }
+                )
+                Text("切り抜きの後、ホーム画面のウィジェットにも反映されます。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    picked?.let { b ->
+        CropDialog(b, onCancel = { picked = null }) { l, t, w, h ->
+            WidgetBg.saveCrop(ctx, b, l, t, w, h)
+            picked = null
+            tick++
+            HsrWidget.refresh(ctx)
+        }
+    }
+}
+
+@Composable
+fun CropDialog(bmp: Bitmap, onCancel: () -> Unit, onDone: (Float, Float, Float, Float) -> Unit) {
+    val img = remember(bmp) { bmp.asImageBitmap() }
+    val margin = with(LocalDensity.current) { 16.dp.toPx() }
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    var z by remember { mutableFloatStateOf(1f) }
+    var ox by remember { mutableFloatStateOf(0f) }
+    var oy by remember { mutableFloatStateOf(0f) }
+    val bw = bmp.width.toFloat()
+    val bh = bmp.height.toFloat()
+    val fw = maxOf(1f, box.width - margin * 2)
+    val fh = fw / WidgetBg.RATIO
+    val s0 = maxOf(fw / bw, fh / bh)
+    val s = s0 * z
+
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(Color.Black)) {
+            Text("ドラッグで動かし、ピンチで拡大・縮小します", color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+            Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { box = it }) {
+                Canvas(Modifier.fillMaxSize().pointerInput(box) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        z = (z * zoom).coerceIn(1f, 6f)
+                        val sc = s0 * z
+                        val mx = maxOf(0f, (bw * sc - fw) / 2f)
+                        val my = maxOf(0f, (bh * sc - fh) / 2f)
+                        ox = (ox + pan.x).coerceIn(-mx, mx)
+                        oy = (oy + pan.y).coerceIn(-my, my)
+                    }
+                }) {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val dw = bw * s
+                    val dh = bh * s
+                    drawImage(
+                        img,
+                        dstOffset = IntOffset((cx + ox - dw / 2f).roundToInt(), (cy + oy - dh / 2f).roundToInt()),
+                        dstSize = IntSize(dw.roundToInt(), dh.roundToInt())
+                    )
+                    val l = cx - fw / 2f
+                    val t = cy - fh / 2f
+                    clipRect(l, t, l + fw, t + fh, ClipOp.Difference) { drawRect(Color(0xB3000000)) }
+                    drawRect(Color.White, topLeft = Offset(l, t), size = Size(fw, fh), style = Stroke(width = 3f))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(modifier = Modifier.weight(1f), onClick = onCancel) { Text("キャンセル") }
+                Button(modifier = Modifier.weight(1f), onClick = {
+                    val cxb = bw / 2f - ox / s
+                    val cyb = bh / 2f - oy / s
+                    onDone(cxb - fw / s / 2f, cyb - fh / s / 2f, fw / s, fh / s)
+                }) { Text("この範囲に決定") }
             }
         }
     }
